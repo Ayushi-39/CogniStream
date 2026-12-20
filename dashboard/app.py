@@ -1,5 +1,4 @@
-﻿import sys
-from pathlib import Path
+﻿from pathlib import Path
 
 import pandas as pd
 import plotly.express as px
@@ -149,14 +148,21 @@ filtered_df = filtered_df[
     filtered_df["session_type"].isin(selected_types)
 ]
 
-if isinstance(selected_dates, (tuple, list)) and len(selected_dates) == 2:
-    start_date, end_date = selected_dates
+if isinstance(selected_dates, (tuple, list)):
+    if len(selected_dates) == 2:
+        start_date, end_date = selected_dates
+    elif len(selected_dates) == 1:
+        start_date = end_date = selected_dates[0]
+    else:
+        start_date = end_date = None
+else:
+    start_date = end_date = selected_dates
 
+if start_date is not None and end_date is not None:
     filtered_df = filtered_df[
         (filtered_df["session_date"].dt.date >= start_date)
         & (filtered_df["session_date"].dt.date <= end_date)
     ]
-
 # --------------------------------------------------
 # HEADER
 # --------------------------------------------------
@@ -270,7 +276,7 @@ with left:
 
     st.plotly_chart(
         fig_sessions,
-        use_container_width=True
+        width="stretch"
     )
 
 with right:
@@ -300,7 +306,7 @@ with right:
 
     st.plotly_chart(
         fig_daily,
-        use_container_width=True
+        width="stretch"
     )
 
 st.divider()
@@ -342,7 +348,7 @@ if "coding_minutes" in filtered_df.columns:
 
     st.plotly_chart(
         fig_developers,
-        use_container_width=True
+        width="stretch"
     )
 
 st.divider()
@@ -386,7 +392,7 @@ with focus_col:
 
         st.plotly_chart(
             fig_focus,
-            use_container_width=True
+            width="stretch"
         )
 
 with interruption_col:
@@ -420,7 +426,7 @@ with interruption_col:
 
         st.plotly_chart(
             fig_interruptions,
-            use_container_width=True
+            width="stretch"
         )
 
 st.divider()
@@ -437,7 +443,7 @@ st.caption(
 
 st.dataframe(
     filtered_df,
-    use_container_width=True,
+    width="stretch",
     hide_index=True
 )
 
@@ -460,3 +466,7 @@ st.caption(
     "CogniStream | Developer Activity Analytics | "
     "Built with Python, Streamlit, Pandas and Plotly"
 )
+
+
+
+
