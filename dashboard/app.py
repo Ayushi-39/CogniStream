@@ -1,53 +1,108 @@
 ﻿
+
 from pathlib import Path
 
 import pandas as pd
 import plotly.express as px
+import plotly.graph_objects as go
 import streamlit as st
 
-# PAGE CONFIGURATION
+# --------------------------------------------------
+# CONFIGURATION
+# --------------------------------------------------
+
 st.set_page_config(
-    page_title="CogniStream | Developer Analytics",
+    page_title="CogniStream | Intelligence Dashboard",
     page_icon="📊",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-DATA_PATH = PROJECT_ROOT / "data" / "raw" / "developer_activity.csv"
+ROOT = Path(__file__).resolve().parents[1]
+DATA_PATH = ROOT / "data" / "raw" / "developer_activity.csv"
 
-# CUSTOM STYLING
+# --------------------------------------------------
+# CUSTOM THEME
+# --------------------------------------------------
+
 st.markdown("""
 <style>
 .stApp {
-    background: #0b1020;
-}
-[data-testid="stSidebar"] {
-    background: #111a2e;
-}
-[data-testid="stMetric"] {
-    background: linear-gradient(145deg, #17243a, #121c30);
-    border: 1px solid #2b3b56;
-    padding: 18px;
-    border-radius: 14px;
-}
-[data-testid="stMetricLabel"] {
-    color: #a9bad2;
-}
-[data-testid="stMetricValue"] {
-    color: #ffffff;
-}
-h1, h2, h3 {
+    background:
+        radial-gradient(ellipse at top left, #18234a 0%, transparent 38%),
+        #080d1b;
     color: #f1f5f9;
 }
-.subtitle {
-    color: #9fb0c8;
-    font-size: 16px;
+[data-testid="stSidebar"] {
+    background: #10182b;
+    border-right: 1px solid #263451;
+}
+.block-container {
+    padding-top: 2rem;
+    padding-bottom: 3rem;
+}
+h1, h2, h3 {
+    color: #f8fafc !important;
+}
+p, label {
+    color: #c1cde0;
+}
+[data-testid="stMetric"] {
+    background: linear-gradient(135deg,#192747,#171b39);
+    border: 1px solid #35466d;
+    padding: 20px;
+    border-radius: 16px;
+    box-shadow: 0 8px 25px rgba(0,0,0,.18);
+}
+[data-testid="stMetricLabel"] {
+    color: #aebed8 !important;
+}
+[data-testid="stMetricValue"] {
+    color: #ffffff !important;
+}
+[data-testid="stMetricDelta"] {
+    color: #67e8c0 !important;
+}
+div[data-testid="stTabs"] button {
+    color: #c4b5fd;
+}
+div[data-testid="stTabs"] button[aria-selected="true"] {
+    color: #ffffff;
+    border-bottom-color: #a78bfa;
+}
+.stButton button, .stDownloadButton button {
+    background: linear-gradient(90deg,#7657e8,#3986d9);
+    color: white;
+    border: 0;
+    border-radius: 9px;
+    font-weight: 600;
+}
+div[data-testid="stDataFrame"] {
+    border: 1px solid #2c3c5c;
+    border-radius: 12px;
+}
+.hero {
+    background: linear-gradient(110deg,#202b55,#28204f,#153451);
+    border: 1px solid #3a4774;
+    border-radius: 18px;
+    padding: 25px 28px;
+    margin-bottom: 25px;
+}
+.hero p {
+    color: #c3d0e6;
+    margin-bottom: 0;
+}
+.small-note {
+    color: #91a4c2;
+    font-size: 13px;
 }
 </style>
 """, unsafe_allow_html=True)
 
-# LOAD DATA
+# --------------------------------------------------
+# DATA LOADING
+# --------------------------------------------------
+
 @st.cache_data
 def load_data():
     if not DATA_PATH.exists():
@@ -65,7 +120,7 @@ def load_data():
     missing = [c for c in required if c not in data.columns]
 
     if missing:
-        raise ValueError(f"Missing columns: {missing}")
+        raise ValueError(f"Missing required columns: {missing}")
 
     data["session_date"] = pd.to_datetime(
         data["session_date"], errors="coerce"
@@ -98,14 +153,20 @@ if df.empty:
     st.warning("No valid session records found.")
     st.stop()
 
-# SIDEBAR FILTERS
-st.sidebar.title("⚙️ Dashboard Controls")
-st.sidebar.caption("Customize your analytics")
+# --------------------------------------------------
+# SIDEBAR
+# --------------------------------------------------
+
+st.sidebar.markdown("## ◈ CogniStream")
+st.sidebar.caption("Developer Intelligence Platform")
+st.sidebar.divider()
+
+st.sidebar.markdown("### Dashboard Filters")
 
 developers = sorted(df["developer_id"].dropna().unique())
 
 selected_developers = st.sidebar.multiselect(
-    "Select Developers",
+    "Developers",
     developers,
     default=list(developers)
 )
@@ -127,6 +188,13 @@ selected_dates = st.sidebar.date_input(
     min_value=min_date,
     max_value=max_date
 )
+
+st.sidebar.divider()
+st.sidebar.caption("CogniStream Analytics v2.0")
+
+# --------------------------------------------------
+# FILTER DATA
+# --------------------------------------------------
 
 filtered_df = df[
     df["developer_id"].isin(selected_developers)
@@ -150,23 +218,32 @@ if start_date is not None and end_date is not None:
         )
     ]
 
+# --------------------------------------------------
 # HEADER
-st.title("📊 CogniStream")
-st.markdown(
-    '<p class="subtitle">Developer Activity & Productivity Analytics</p>',
-    unsafe_allow_html=True
-)
+# --------------------------------------------------
 
-st.info(
-    "This dashboard uses a synthetic developer activity dataset. "
-    "Metrics are descriptive and not definitive productivity measures."
+st.markdown("""
+<div class="hero">
+    <h1>◈ CogniStream Intelligence</h1>
+    <p>Explore developer activity, understand workflow patterns,
+    and discover meaningful productivity insights.</p>
+</div>
+""", unsafe_allow_html=True)
+
+st.caption(
+    "Analytics are based on synthetic developer activity data. "
+    "They describe recorded patterns and are not definitive "
+    "measures of individual productivity."
 )
 
 if filtered_df.empty:
-    st.warning("No records match your selected filters.")
+    st.warning("No records match the selected filters.")
     st.stop()
 
+# --------------------------------------------------
 # KPI CALCULATIONS
+# --------------------------------------------------
+
 total_sessions = len(filtered_df)
 total_developers = filtered_df["developer_id"].nunique()
 
@@ -190,53 +267,76 @@ completion_rate = (
     if planned_tasks > 0 else 0
 )
 
+avg_focus = (
+    filtered_df["self_reported_focus"].mean()
+    if "self_reported_focus" in filtered_df.columns else None
+)
+
+# --------------------------------------------------
+# KPI SECTION
+# --------------------------------------------------
+
+st.markdown("### Performance Overview")
+
+c1, c2, c3, c4 = st.columns(4)
+
+c1.metric("Total Sessions", f"{total_sessions:,}")
+c2.metric("Active Developers", f"{total_developers:,}")
+c3.metric("Coding Hours", f"{coding_hours:,.1f}")
+c4.metric("Task Completion", f"{completion_rate:.1f}%")
+
+st.divider()
+
+# --------------------------------------------------
 # NAVIGATION
-overview, workflow, developer_tab, records = st.tabs([
+# --------------------------------------------------
+
+overview, workflow, developers_tab, records = st.tabs([
     "📈 Overview",
     "🎯 Focus & Workflow",
-    "👥 Developers",
+    "👥 Developer Insights",
     "🗂️ Session Records"
 ])
 
+# --------------------------------------------------
 # OVERVIEW
+# --------------------------------------------------
+
 with overview:
 
-    st.subheader("Dashboard Overview")
-
-    col1, col2, col3, col4 = st.columns(4)
-
-    col1.metric("Total Sessions", f"{total_sessions:,}")
-    col2.metric("Active Developers", f"{total_developers:,}")
-    col3.metric("Coding Hours", f"{coding_hours:.1f}")
-    col4.metric("Task Completion", f"{completion_rate:.1f}%")
-
-    st.divider()
+    st.subheader("Activity Overview")
 
     left, right = st.columns(2)
 
     with left:
-        st.markdown("### Session Type Distribution")
+        st.markdown("#### Session Distribution")
 
         session_counts = (
             filtered_df["session_type"]
             .value_counts()
-            .reset_index()
+            .rename_axis("Session Type")
+            .reset_index(name="Sessions")
         )
-
-        session_counts.columns = ["Session Type", "Sessions"]
 
         fig = px.pie(
             session_counts,
             names="Session Type",
             values="Sessions",
-            hole=0.55,
-            template="plotly_dark"
+            hole=0.62,
+            template="plotly_dark",
+            color_discrete_sequence=px.colors.sequential.Purples_r
+        )
+
+        fig.update_layout(
+            paper_bgcolor="rgba(0,0,0,0)",
+            plot_bgcolor="rgba(0,0,0,0)",
+            legend_title_text="Session Type"
         )
 
         st.plotly_chart(fig, use_container_width=True)
 
     with right:
-        st.markdown("### Daily Activity")
+        st.markdown("#### Daily Activity")
 
         daily = (
             filtered_df.groupby(
@@ -248,124 +348,199 @@ with overview:
 
         daily.columns = ["Date", "Sessions"]
 
-        fig = px.line(
+        fig = px.area(
             daily,
             x="Date",
             y="Sessions",
             markers=True,
-            template="plotly_dark"
+            template="plotly_dark",
+            color_discrete_sequence=["#8b7cf6"]
+        )
+
+        fig.update_traces(
+            line_width=3,
+            fillcolor="rgba(139,124,246,0.15)"
+        )
+
+        fig.update_layout(
+            paper_bgcolor="rgba(0,0,0,0)",
+            plot_bgcolor="rgba(0,0,0,0)"
         )
 
         st.plotly_chart(fig, use_container_width=True)
 
-    st.markdown("### Seven-Day Activity Trend")
+    st.markdown("#### Seven-Day Activity Trend")
 
     daily["7-Day Average"] = (
         daily["Sessions"].rolling(7, min_periods=1).mean()
     )
 
-    fig = px.line(
+    trend = px.line(
         daily,
         x="Date",
         y=["Sessions", "7-Day Average"],
         markers=True,
-        template="plotly_dark"
+        template="plotly_dark",
+        color_discrete_sequence=["#60a5fa", "#c084fc"]
     )
 
-    st.plotly_chart(fig, use_container_width=True)
+    trend.update_layout(
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        legend_title_text="Activity"
+    )
+
+    st.plotly_chart(trend, use_container_width=True)
 
     if planned_tasks > 0:
-        st.markdown("### Task Delivery")
+        st.markdown("#### Task Delivery")
+
+        remaining = max(planned_tasks - completed_tasks, 0)
 
         task_data = pd.DataFrame({
             "Status": ["Completed", "Remaining"],
-            "Tasks": [
-                completed_tasks,
-                max(planned_tasks - completed_tasks, 0)
-            ]
+            "Tasks": [completed_tasks, remaining]
         })
 
-        fig = px.bar(
+        task_fig = px.bar(
             task_data,
             x="Status",
             y="Tasks",
             color="Status",
-            template="plotly_dark"
+            text="Tasks",
+            template="plotly_dark",
+            color_discrete_map={
+                "Completed": "#8b7cf6",
+                "Remaining": "#3b82f6"
+            }
         )
 
-        st.plotly_chart(fig, use_container_width=True)
+        task_fig.update_layout(
+            showlegend=False,
+            paper_bgcolor="rgba(0,0,0,0)",
+            plot_bgcolor="rgba(0,0,0,0)"
+        )
 
+        st.plotly_chart(task_fig, use_container_width=True)
+
+# --------------------------------------------------
 # FOCUS AND WORKFLOW
+# --------------------------------------------------
+
 with workflow:
 
-    st.subheader("Focus & Workflow Analysis")
+    st.subheader("Focus & Workflow Intelligence")
 
     left, right = st.columns(2)
 
     with left:
         if "self_reported_focus" in filtered_df.columns:
 
-            st.markdown("### Average Focus")
+            focus_values = filtered_df["self_reported_focus"].dropna()
 
-            avg_focus = filtered_df[
-                "self_reported_focus"
-            ].mean()
+            if not focus_values.empty:
+                st.metric(
+                    "Average Focus Score",
+                    f"{focus_values.mean():.2f} / 10"
+                )
 
-            st.metric(
-                "Focus Score",
-                f"{avg_focus:.2f} / 10"
-            )
+                focus_data = (
+                    filtered_df.groupby("session_type")
+                    ["self_reported_focus"]
+                    .mean()
+                    .reset_index()
+                )
 
-            focus_data = (
-                filtered_df.groupby("session_type")
-                ["self_reported_focus"]
-                .mean()
-                .reset_index()
-            )
+                fig = px.bar(
+                    focus_data,
+                    x="session_type",
+                    y="self_reported_focus",
+                    color="self_reported_focus",
+                    template="plotly_dark",
+                    color_continuous_scale="Purples"
+                )
 
-            fig = px.bar(
-                focus_data,
-                x="session_type",
-                y="self_reported_focus",
-                template="plotly_dark"
-            )
+                fig.update_layout(
+                    paper_bgcolor="rgba(0,0,0,0)",
+                    plot_bgcolor="rgba(0,0,0,0)"
+                )
 
-            st.plotly_chart(fig, use_container_width=True)
+                st.plotly_chart(fig, use_container_width=True)
+            else:
+                st.info("No focus values available.")
 
     with right:
         if "interruptions" in filtered_df.columns:
 
-            st.markdown("### Interruptions")
+            interruption_values = filtered_df["interruptions"].dropna()
 
-            avg_interruptions = filtered_df[
-                "interruptions"
-            ].mean()
+            if not interruption_values.empty:
+                st.metric(
+                    "Average Interruptions",
+                    f"{interruption_values.mean():.2f}"
+                )
 
-            st.metric(
-                "Average Interruptions",
-                f"{avg_interruptions:.2f}"
-            )
+                interruption_data = (
+                    filtered_df.groupby("session_type")
+                    ["interruptions"]
+                    .mean()
+                    .reset_index()
+                )
 
-            interruption_data = (
-                filtered_df.groupby("session_type")
-                ["interruptions"]
-                .mean()
-                .reset_index()
-            )
+                fig = px.bar(
+                    interruption_data,
+                    x="session_type",
+                    y="interruptions",
+                    color="interruptions",
+                    template="plotly_dark",
+                    color_continuous_scale="Blues"
+                )
 
-            fig = px.bar(
-                interruption_data,
-                x="session_type",
-                y="interruptions",
-                template="plotly_dark"
-            )
+                fig.update_layout(
+                    paper_bgcolor="rgba(0,0,0,0)",
+                    plot_bgcolor="rgba(0,0,0,0)"
+                )
 
-            st.plotly_chart(fig, use_container_width=True)
+                st.plotly_chart(fig, use_container_width=True)
+            else:
+                st.info("No interruption values available.")
 
+    st.markdown("#### Coding Time by Session Type")
+
+    if "coding_minutes" in filtered_df.columns:
+
+        coding_data = (
+            filtered_df.groupby("session_type")
+            ["coding_minutes"]
+            .mean()
+            .reset_index()
+        )
+
+        fig = px.bar(
+            coding_data,
+            x="session_type",
+            y="coding_minutes",
+            text_auto=".1f",
+            template="plotly_dark",
+            color_discrete_sequence=["#8b7cf6"]
+        )
+
+        fig.update_layout(
+            yaxis_title="Average Coding Minutes",
+            xaxis_title="Session Type",
+            paper_bgcolor="rgba(0,0,0,0)",
+            plot_bgcolor="rgba(0,0,0,0)"
+        )
+
+        st.plotly_chart(fig, use_container_width=True)
+
+# --------------------------------------------------
 # DEVELOPER INSIGHTS
-with developer_tab:
+# --------------------------------------------------
 
-    st.subheader("Developer Performance Comparison")
+with developers_tab:
+
+    st.subheader("Developer Performance Insights")
 
     aggregations = {
         "Sessions": ("session_id", "count")
@@ -388,6 +563,13 @@ with developer_tab:
         .sort_values("Sessions", ascending=False)
     )
 
+    if "Coding Minutes" in developer_summary.columns:
+        developer_summary["Coding Hours"] = (
+            developer_summary["Coding Minutes"] / 60
+        ).round(2)
+
+    st.markdown("#### Developer Leaderboard")
+
     st.dataframe(
         developer_summary,
         use_container_width=True,
@@ -401,37 +583,72 @@ with developer_tab:
     )
 
     fig = px.bar(
-        developer_summary,
-        x="developer_id",
-        y=metric,
+        developer_summary.sort_values(metric, ascending=True),
+        x=metric,
+        y="developer_id",
+        orientation="h",
         color=metric,
         template="plotly_dark",
-        title=f"Developer Comparison: {metric}"
+        color_continuous_scale="Purples",
+        title=f"Developer Comparison by {metric}"
+    )
+
+    fig.update_layout(
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        yaxis_title="Developer"
     )
 
     st.plotly_chart(fig, use_container_width=True)
 
+    if "coding_minutes" in filtered_df.columns:
+        st.markdown("#### Coding Time Distribution")
+
+        fig = px.box(
+            filtered_df,
+            x="developer_id",
+            y="coding_minutes",
+            color="developer_id",
+            template="plotly_dark",
+            title="Coding Minutes Across Developers"
+        )
+
+        fig.update_layout(
+            showlegend=False,
+            paper_bgcolor="rgba(0,0,0,0)",
+            plot_bgcolor="rgba(0,0,0,0)"
+        )
+
+        st.plotly_chart(fig, use_container_width=True)
+
+# --------------------------------------------------
 # SESSION RECORDS
+# --------------------------------------------------
+
 with records:
 
-    st.subheader("Session Records")
+    st.subheader("Explore Session Records")
 
     search = st.text_input(
-        "Search session records",
-        placeholder="Enter developer, session ID or session type"
+        "Search records",
+        placeholder="Search developer, session ID or session type..."
     )
 
     display_df = filtered_df.copy()
 
     if search:
         searchable = display_df.astype(str).agg(" ".join, axis=1)
+
         display_df = display_df[
             searchable.str.contains(
-                search, case=False, na=False
+                search,
+                case=False,
+                na=False,
+                regex=False
             )
         ]
 
-    st.caption(f"Showing {len(display_df):,} records")
+    st.caption(f"{len(display_df):,} matching records")
 
     st.dataframe(
         display_df,
@@ -442,16 +659,23 @@ with records:
     csv_data = display_df.to_csv(index=False).encode("utf-8")
 
     st.download_button(
-        "⬇️ Download CSV",
+        "⬇️ Download Filtered CSV",
         data=csv_data,
         file_name="cognistream_activity.csv",
         mime="text/csv"
     )
 
+# --------------------------------------------------
 # FOOTER
+# --------------------------------------------------
+
 st.divider()
 
-st.caption(
-    "CogniStream | Developer Analytics | "
-    "Python • Streamlit • Pandas • Plotly"
-)
+st.markdown("""
+<div style="text-align:center;color:#8294b2;padding:12px">
+    ◈ <b>CogniStream</b> · Developer Intelligence Platform<br>
+    <span style="font-size:12px">
+    Built with Python · Streamlit · Pandas · Plotly
+    </span>
+</div>
+""", unsafe_allow_html=True)
