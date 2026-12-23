@@ -1,4 +1,8 @@
-﻿
+﻿import streamlit as st
+from src.analytics.flow_state import (
+    classify_flow_states,
+    get_flow_state_summary,
+)
 from pathlib import Path
 
 import pandas as pd
@@ -665,7 +669,125 @@ with workflow:
     else:
         st.info("Coding-time data is not available.")
 
+    # ------------------------------------------------------
+    # NEW FEATURE: DEVELOPER FLOW-STATE ANALYTICS
+    # ------------------------------------------------------
 
+    st.divider()
+
+    st.markdown("### 🧠 Developer Flow-State Analytics")
+
+    st.caption(
+        "Session classifications based on self-reported focus, "
+        "interruptions and context switches."
+    )
+
+    flow_state_df = classify_flow_states(filtered_df)
+
+    flow_summary = get_flow_state_summary(flow_state_df)
+
+    deep_count = int(
+        flow_summary.loc[
+            flow_summary["Flow State"] == "Deep Focus",
+            "Sessions"
+        ].iloc[0]
+    )
+
+    moderate_count = int(
+        flow_summary.loc[
+            flow_summary["Flow State"] == "Moderate Focus",
+            "Sessions"
+        ].iloc[0]
+    )
+
+    interrupted_count = int(
+        flow_summary.loc[
+            flow_summary["Flow State"] == "Interrupted",
+            "Sessions"
+        ].iloc[0]
+    )
+
+    metric1, metric2, metric3 = st.columns(3)
+
+    metric1.metric("🟢 Deep Focus", deep_count)
+    metric2.metric("🟡 Moderate Focus", moderate_count)
+    metric3.metric("🔴 Interrupted", interrupted_count)
+
+    left, right = st.columns(2)
+
+    with left:
+
+        st.markdown("#### Flow-State Distribution")
+
+        fig = px.pie(
+            flow_summary,
+            names="Flow State",
+            values="Sessions",
+            hole=0.58,
+            template="plotly_dark",
+            color="Flow State",
+            color_discrete_map={
+                "Deep Focus": "#22c55e",
+                "Moderate Focus": "#eab308",
+                "Interrupted": "#ef4444"
+            }
+        )
+
+        fig.update_layout(
+            paper_bgcolor="rgba(0,0,0,0)",
+            plot_bgcolor="rgba(0,0,0,0)"
+        )
+
+        st.plotly_chart(
+            fig,
+            width="stretch"
+        )
+
+    with right:
+
+        st.markdown("#### Flow-State Summary")
+
+        st.dataframe(
+            flow_summary,
+            width="stretch",
+            hide_index=True
+        )
+
+        insufficient = int(
+            (
+                flow_state_df["flow_state"]
+                == "Insufficient Data"
+            ).sum()
+        )
+
+        st.metric(
+            "Sessions with Insufficient Data",
+            insufficient
+        )
+
+    st.markdown("#### Session-Level Flow-State Records")
+
+    st.dataframe(
+        flow_state_df[
+            [
+                "developer_id",
+                "session_id",
+                "session_date",
+                "self_reported_focus",
+                "interruptions",
+                "context_switches",
+                "flow_state"
+            ]
+        ],
+        width="stretch",
+        hide_index=True
+    )
+
+    st.caption(
+        "Note: These are heuristic classifications for exploratory "
+        "analytics, not scientifically validated measurements "
+        "or diagnoses of mental states."
+    )
 # ==========================================================
 # DEVELOPER INSIGHTS TAB
 # ==========================================================
